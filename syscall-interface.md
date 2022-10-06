@@ -42,7 +42,7 @@ The list of services provided by the kernel and other core processes are given b
 
 Send queue arg\_count = 3, completion queue arg\_count = 1.
 
-- [0x0] queue\_to: (service: uint64_t) -> uint64_t: Create a queue to the service given by the identifier.
-- [0x1] alloc_page: () -> uint64_t: Allocate page.
-- [0x2] share_page: (page: uint64_t) -> uint64_t: Get a one-time-use token for sharing a page owned by this process to another process.
-- [0x3] recv_page: (remote_page: uint64_t, token: uint64_t) -> uint64_t: Receive a shared page. `remote_page` is the page address in the sharer's address space.
+- `[0x0] queue\_to: (service: uint64_t) -> uint64_t`: Create a queue to the service given by the identifier.
+- `[0x1] alloc_page: () -> uint64_t`: Allocate page.
+- `[0x2] share_page: (page: uint64_t) -> uint64_t`: Get a one-time-use token for sharing a page owned by this process to another process.
+- `[0x3] recv_page: (remote_page: uint64_t, token: uint64_t) -> uint64_t`: Receive a shared page. `remote_page` is the page address in the sharer's address space.
