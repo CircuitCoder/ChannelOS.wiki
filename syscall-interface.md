@@ -12,21 +12,26 @@ All other syscalls are routed through async rings. A single-direction queue occu
 
 ```cpp
 
-// arg_count + 2 should be power of 2
+// arg_count + 1 should be power of 2
 template<int arg_count>
 struct Queue {
   uint8_t remote_sleeping; // Is the receiving end sleeping?
   uint8_t received; // Received counter
   uint8_t transmitted; // Transmitted counter
-  uint8_t _padding;
-  Queue<?> *companion; // Address of companion queue. If this is a single-direction queue, this is set to nullptr.
+  uint8_t closed; // The other end has closed it.
+  uint8_t _paddings[4];
   
   // Natural padding
   struct {
     uint64_t ident; // Lower 63 bits are request identifiers. The highest bit indicates that it's a request (=0) or response (=1).
-    uint64_t method_or_err;
     uint64_t args[arg_count];
   } events[];
+}
+
+// Rings are always in read-only memory for both parties.
+struct Ring {
+  Queue *outgoing;
+  Queue *incoming;
 }
 ```
 
@@ -34,21 +39,30 @@ struct Queue {
 
 Process / kernel threads can provide "services", and connect to other services using rings (2 queues). the `BASE` service is provided by the kernel. During startup, userspace processes have the following argument passed to its registers:
 
-- a0: `BASE` service: To-kernel queue.
+- a0: `BASE` service: ring.
 
-The list of services provided by the kernel and other core processes are given below. All queue passed in return values are given in the direction of the outgoing queue.
+The list of services provided by the kernel and other core processes are given below.
 
-### BASE service (0x0, cannot be requested)
+- `BASE (0x0, cannot be requested)`
+- `KERN_FS (0x FF 4B 45 52 4E 5F 46 53)`
 
-To-kernel queue arg\_count = 2.
+All ring types:
 
-- `[0x0] queue_to: (service: uint64_t) -> uint64_t`: Create a queue to the service given by the identifier.
-- `[0x1] alloc_page: () -> uint64_t`: Allocate page.
-- `[0x2] share_page: (page: uint64_t) -> uint64_t`: Get a one-time-use token for sharing a page owned by this process to another process.
-- `[0x3] recv_page: (token: uint64_t) -> uint64_t`: Receive a shared page.
-- `[0x4] create_ring: () -> (uint64_t, uint64_t)`: Create an anonymous ring, and a token to share to another process.
-- `[0x5] recv_ring: (token: uint64_t) -> uint64_t`: Connect to an anonymous ring.
+### BASE ring
 
-From-kernel queue arg\_count = 2
+To-kernel queue arg\_count = 3. Method identifier are sent in `arg[0]`.
 
-- `[0x0] accept: (service: uint64_t, queue: uint64_t) -> ()`: Accept incoming connection to service.
+- `[0x0] listen: (service: uint64_t) -> Ring *`: Listen on a certain service. Returns an anonymous `SERVICE` ring for incoming connections.
+- `[0x1] connect: (service: uint64_t, init: uint64_t) -> Ring *`: Create a ring to the service given by the identifier.
+- `[0x2] alloc_page: () -> void *`: Allocate page.
+- `[0x3] share_page: (pid: uint64_t, page: void *) -> uint64_t`: Get a one-time-use token for sharing a page owned by this process to another process.
+- `[0x4] recv_page: (token: uint64_t) -> void *`: Receive a shared page.
+- `[0x5] create_ring: (pid: uint64_t) -> (Ring *, uint64_t)`: Create an anonymous ring, and a token to share to another process.
+- `[0x6] recv_ring: (token: uint64_t) -> Ring *`: Connect to an anonymous ring.
+- `[0x7] close_ring: (ring: Ring *) -> ()`: Close ring, dropping any unprocessed data.
+
+From-kernel queue arg\_count = 0.
+
+### SERVICE ring
+
+From-kernel queue arg\_count = 3. The remote pid is sent in `arg[0]`, address of ring at `arg[1]`. To-kernel queue arg\_count = 1, reserved. Process must send 0 in `arg[0]`.
