@@ -1,5 +1,3 @@
-Syscalls are mainly transmitted through
-
 ## Synchronous syscall
 
 These syscalls are called using `ecall`. `a0` should be the `func`, and subsequent arguments given in `a1..4` (if any). Return values are returned in `a0`.
