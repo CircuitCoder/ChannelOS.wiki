@@ -18,4 +18,8 @@ Async call: Ring defined semantic
 
 ## vDSO
 
-Codegen is done at compile time (Procedure macro)
+Codegen is done at compile time (Procedure macro).
+
+All data / code is placed in `.data.vdso`, `.rodata.vdso` and `.text.vdso`. Upon loading, those segments are mapped into userspace (with ro / rx permissions)
+
+Also, when mapping, kernel does partial fixup of GOT table. This enables us to use the ordinary `ld.so` in the userspace (or no linker at all).
