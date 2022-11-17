@@ -1,3 +1,5 @@
+A decoupled standalone module can be found at [CircuitCoder/kernel_prelink](https://github.com/CircuitCoder/kernel_prelink), which is the preferred library to use as external dependency.
+
 ## Dynamic linker
 
 ELF Parser: `object` crate.
